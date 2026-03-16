@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>CargoControl</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+
+*{box-sizing:border-box;}
+
+body{
+margin:0;
+font-family:Inter,Segoe UI,Arial;
+background:radial-gradient(circle at top,#3a3a3a,#0f0f0f);
+color:white;
+height:100vh;
+display:flex;
+flex-direction:column;
+}
+
+#topbar{
+height:60px;
+background:rgba(30,30,30,0.8);
+backdrop-filter:blur(14px);
+display:flex;
+align-items:center;
+padding:0 25px;
+gap:30px;
+border-bottom:1px solid rgba(255,255,255,0.05);
+box-shadow:0 8px 20px rgba(0,0,0,0.5);
+}
+
+#title{
+font-size:20px;
+font-weight:600;
+}
+
+#main{
+flex:1;
+display:flex;
+overflow:hidden;
+}
+
+#sidebar{
+width:230px;
+background:rgba(40,40,40,0.85);
+backdrop-filter:blur(12px);
+padding:18px;
+border-right:1px solid rgba(255,255,255,0.05);
+box-shadow:4px 0 20px rgba(0,0,0,0.5);
+}
+
+.menuItem{
+padding:10px 14px;
+border-radius:10px;
+margin-bottom:6px;
+cursor:pointer;
+transition:all .2s;
+}
+
+.menuItem:hover{
+background:rgba(255,255,255,0.06);
+transform:translateX(4px);
+}
+
+#map{
+flex:1;
+height:100%;
+}
+
+#jobList{
+width:340px;
+background:rgba(40,40,40,0.9);
+backdrop-filter:blur(12px);
+padding:18px;
+overflow:auto;
+border-left:1px solid rgba(255,255,255,0.05);
+}
+
+.card{
+background:rgba(255,255,255,0.05);
+border-radius:14px;
+padding:14px;
+margin-bottom:12px;
+box-shadow:0 8px 25px rgba(0,0,0,0.5);
+}
+
+button{
+border:none;
+padding:8px 14px;
+border-radius:8px;
+cursor:pointer;
+font-weight:600;
+}
+
+.buyButton{background:#555;color:white;}
+.jobButton{background:#444;color:white;margin-top:6px;}
+
+#statusbar{
+height:28px;
+background:#111;
+display:flex;
+align-items:center;
+padding-left:15px;
+font-size:13px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="topbar">
+<div id="title">CargoControl</div>
+<div>💰 <span id="money">10000</span> €</div>
+<div>🚚 <span id="vehicles">3</span></div>
+<div id="fleet"></div>
+</div>
+
+<div id="main">
+
+<div id="sidebar">
+<div class="menuItem">🏠 Dashboard</div>
+<div class="menuItem">🗺️ Karte</div>
+<div class="menuItem">📦 Aufträge</div>
+<div class="menuItem">🚚 Fahrzeuge</div>
+<div class="menuItem">👨‍✈️ Fahrer</div>
+<div class="menuItem">🏢 Gebäude</div>
+<div class="menuItem">📊 Wirtschaft</div>
+<div class="menuItem">📰 News</div>
+
+<hr>
+
+<div class="card">
+<b>Garage</b><br><br>
+Transporter (5000€)<br>
+<button class="buyButton" onclick="buyVehicle('van',5000)">Kaufen</button>
+<br><br>
+LKW (20000€)<br>
+<button class="buyButton" onclick="buyVehicle('truck',20000)">Kaufen</button>
+</div>
+
+</div>
+
+<div id="map"></div>
+
+<div id="jobList">
+<h3>Aufträge</h3>
+<div id="jobs"></div>
+</div>
+
+</div>
+
+<div id="statusbar">CargoControl bereit</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+
+let money = 10000
+
+let vehicles = [
+{ id:1,type:"van",name:"Transporter #1",speed:110,busy:false,status:"frei" },
+{ id:2,type:"van",name:"Transporter #2",speed:110,busy:false,status:"frei" },
+{ id:3,type:"truck",name:"LKW #1",speed:85,busy:false,status:"frei" }
+]
+
+let jobs=[]
+let jobMarkers=[]
+
+let cities=[
+{name:"Hamburg",lat:53.5511,lon:9.9937},
+{name:"Berlin",lat:52.5200,lon:13.4050},
+{name:"Köln",lat:50.9375,lon:6.9603},
+{name:"Frankfurt",lat:50.1109,lon:8.6821},
+{name:"München",lat:48.1351,lon:11.5820},
+{name:"Stuttgart",lat:48.7758,lon:9.1829},
+{name:"Düsseldorf",lat:51.2277,lon:6.7735},
+{name:"Dortmund",lat:51.5136,lon:7.4653}
+]
+
+const cargos=["Lebensmittel","Elektronik","Autoteile","Maschinen","Medikamente","Möbel","Baumaterial"]
+const companies=["NordFood GmbH","TransLog AG","CargoLine","FastFreight","EuroTransport","GlobalCargo"]
+
+const map=L.map('map').setView([51,10],6)
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map)
+
+function updateUI(){
+const free=vehicles.filter(v=>!v.busy).length
+
+document.getElementById("money").innerText=money
+
+document.getElementById("vehicles").innerText=free
+
+renderFleet()
+}
+
+function renderFleet(){
+
+const container=document.getElementById("fleet")
+container.innerHTML=""
+
+vehicles.forEach(v=>{
+let icon=v.type==="truck"?"🚛":"🚐"
+const span=document.createElement("span")
+span.innerText=" "+icon
+container.appendChild(span)
+})
+
+}
+
+function renderCities(){
+
+cities.forEach(city=>{
+L.circleMarker([city.lat,city.lon],{radius:6,color:"#333",fillColor:"#ffcc00",fillOpacity:0.9}).addTo(map).bindPopup(city.name)
+})
+}
+
+function buyVehicle(type,price){
+
+if(money<price){alert("Nicht genug Geld");return}
+
+money-=price
+
+const id=vehicles.length+1
+
+if(type==="van"){
+vehicles.push({id,type:"van",name:"Transporter #"+id,speed:110,busy:false,status:"frei"})
+}
+
+if(type==="truck"){
+vehicles.push({id,type:"truck",name:"LKW #"+id,speed:85,busy:false,status:"frei"})
+}
+
+updateUI()
+}
+
+function getLon(obj){return obj.lon||obj.lng||obj.longitude}
+
+function randomItem(arr){return arr[Math.floor(Math.random()*arr.length)]}
+
+function generateJob(){
+
+let from=randomItem(cities)
+let to=randomItem(cities)
+
+while(to===from){to=randomItem(cities)}
+
+const pallets=Math.floor(Math.random()*24)+1
+const distance=map.distance([from.lat,from.lon],[to.lat,to.lon])/1000
+const price=Math.floor(distance*4+pallets*15)
+
+const job={id:Date.now(),company:randomItem(companies),cargo:randomItem(cargos),pallets,price,from,to}
+
+jobs.push(job)
+
+renderJobs()
+renderJobMarkers()
+
+}
+
+async function getRoute(from,to){
+
+const url="https://router.project-osrm.org/route/v1/driving/"+from[1]+","+from[0]+";"+to[1]+","+to[0]+"?overview=full&geometries=geojson"
+
+const res=await fetch(url)
+const data=await res.json()
+
+if(!data.routes)return null
+
+return data.routes[0]
+}
+
+function routeDistance(route){
+let dist=0
+for(let i=1;i<route.length;i++){dist+=map.distance(route[i-1],route[i])}
+return dist
+}
+
+function positionAlongRoute(route,progress){
+
+let total=routeDistance(route)
+let target=total*progress
+let dist=0
+
+for(let i=1;i<route.length;i++){
+
+let segment=map.distance(route[i-1],route[i])
+
+if(dist+segment>=target){
+
+let ratio=(target-dist)/segment
+
+let lat=route[i-1][0]+(route[i][0]-route[i-1][0])*ratio
+let lng=route[i-1][1]+(route[i][1]-route[i-1][1])*ratio
+
+return[lat,lng]
+}
+
+dist+=segment
+}
+
+return route[route.length-1]
+}
+
+async function moveVehicle(vehicle,from,to,reward){
+
+const routeData=await getRoute(from,to)
+
+if(!routeData){vehicle.busy=false;updateUI();return}
+
+const coords=routeData.geometry.coordinates
+const route=coords.map(c=>[c[1],c[0]])
+
+L.polyline(route,{color:"#e53935",weight:5}).addTo(map)
+
+map.fitBounds(route)
+
+const marker=L.marker(route[0]).addTo(map)
+
+// Distanz einmal berechnen
+let totalDistance=0
+let segments=[]
+
+for(let i=1;i<route.length;i++){
+let d=map.distance(route[i-1],route[i])
+segments.push(d)
+totalDistance+=d
+}
+
+const distanceKm=totalDistance/1000
+
+// Spielzeit Faktor
+const duration=(distanceKm/vehicle.speed)*3600*1000/20
+
+const startTime=Date.now()
+
+const timer=setInterval(()=>{
+
+let progress=(Date.now()-startTime)/duration
+
+if(progress>=1){
+
+clearInterval(timer)
+
+money+=reward
+vehicle.busy=false
+vehicle.status="frei"
+
+updateUI()
+
+marker.setLatLng(route[route.length-1])
+
+return
+}
+
+let target=totalDistance*progress
+let dist=0
+
+for(let i=1;i<route.length;i++){
+
+let segment=segments[i-1]
+
+if(dist+segment>=target){
+
+let ratio=(target-dist)/segment
+
+let lat=route[i-1][0]+(route[i][0]-route[i-1][0])*ratio
+let lng=route[i-1][1]+(route[i][1]-route[i-1][1])*ratio
+
+marker.setLatLng([lat,lng])
+
+break
+}
+
+
+dist+=segment
+}
+
+},100)
+
+}
+
+function acceptJob(jobId){
+
+const job=jobs.find(j=>j.id===jobId)
+if(!job)return
+
+const vehicle=vehicles.find(v=>!v.busy)
+
+if(!vehicle){alert("Keine freien Fahrzeuge");return}
+
+vehicle.busy=true
+vehicle.status=job.from.name+" → "+job.to.name
+
+updateUI()
+
+const from=[job.from.lat,getLon(job.from)]
+const to=[job.to.lat,getLon(job.to)]
+
+moveVehicle(vehicle,from,to,job.price)
+
+jobs=jobs.filter(j=>j.id!==jobId)
+
+renderJobs()
+renderJobMarkers()
+
+}
+
+function renderJobs(){
+
+const container=document.getElementById("jobs")
+container.innerHTML=""
+
+jobs.forEach(job=>{
+
+const div=document.createElement("div")
+div.className="card"
+
+ div.innerHTML=`
+<b>${job.company}</b><br>
+${job.from.name} → ${job.to.name}<br>
+${job.cargo}<br>
+${job.pallets} Paletten<br>
+<b>${job.price} €</b><br>
+<button class="jobButton" onclick="acceptJob(${job.id})">Annehmen</button>`
+
+container.appendChild(div)
+
+})
+
+}
+
+function renderJobMarkers(){
+
+jobMarkers.forEach(m=>map.removeLayer(m))
+jobMarkers=[]
+
+jobs.forEach(job=>{
+
+const marker=L.marker([job.from.lat,getLon(job.from)]).addTo(map)
+
+marker.bindPopup(job.company+"<br>"+job.from.name+" → "+job.to.name)
+
+jobMarkers.push(marker)
+
+})
+
+}
+
+renderCities()
+updateUI()
+
+setInterval(generateJob,25000)
+
+</script>
+</body>
+</html>
