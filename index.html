@@ -1,34 +1,36 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CargoControl</title>
-
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 
 <style>
-
 *{box-sizing:border-box;}
 
 body{
 margin:0;
-font-family:Inter,Segoe UI,Arial;
+font-family:Inter,Segoe UI,Arial,sans-serif;
 background:radial-gradient(circle at top,#3a3a3a,#0f0f0f);
 color:white;
 height:100vh;
 display:flex;
 flex-direction:column;
+overflow:hidden;
 }
 
 #topbar{
 height:60px;
-background:rgba(30,30,30,0.8);
+background:rgba(30,30,30,0.88);
 backdrop-filter:blur(14px);
 display:flex;
 align-items:center;
 padding:0 25px;
 gap:30px;
-border-bottom:1px solid rgba(255,255,255,0.05);
-box-shadow:0 8px 20px rgba(0,0,0,0.5);
+border-bottom:1px solid rgba(255,255,255,0.06);
+box-shadow:0 8px 20px rgba(0,0,0,0.45);
+z-index:5;
 }
 
 #title{
@@ -44,11 +46,12 @@ overflow:hidden;
 
 #sidebar{
 width:230px;
-background:rgba(40,40,40,0.85);
+background:rgba(40,40,40,0.92);
 backdrop-filter:blur(12px);
 padding:18px;
 border-right:1px solid rgba(255,255,255,0.05);
-box-shadow:4px 0 20px rgba(0,0,0,0.5);
+box-shadow:4px 0 20px rgba(0,0,0,0.45);
+overflow:auto;
 }
 
 .menuItem{
@@ -64,14 +67,106 @@ background:rgba(255,255,255,0.06);
 transform:translateX(4px);
 }
 
-#map{
+.menuItem.active{
+background:rgba(255,255,255,0.10);
+box-shadow:inset 0 0 0 1px rgba(255,255,255,0.08);
+}
+
+#contentArea{
 flex:1;
+display:flex;
+min-width:0;
+}
+
+#dashboardView{
+flex:1;
+padding:18px;
+overflow:auto;
+display:none;
+}
+
+#dashboardGrid{
+display:grid;
+grid-template-columns:repeat(2,minmax(280px,1fr));
+gap:16px;
+}
+
+.dashboardHero{
+display:grid;
+grid-template-columns:repeat(4,minmax(140px,1fr));
+gap:14px;
+margin-bottom:16px;
+}
+
+.statCard{
+background:rgba(255,255,255,0.05);
+border-radius:16px;
+padding:16px;
+box-shadow:0 8px 25px rgba(0,0,0,0.35);
+}
+
+.statLabel{
+font-size:12px;
+opacity:.7;
+margin-bottom:8px;
+text-transform:uppercase;
+letter-spacing:.4px;
+}
+
+.statValue{
+font-size:24px;
+font-weight:700;
+}
+
+.dashboardCard{
+background:rgba(255,255,255,0.05);
+border-radius:16px;
+padding:16px;
+box-shadow:0 8px 25px rgba(0,0,0,0.35);
+}
+
+.dashboardCard h3{
+margin:0 0 12px 0;
+font-size:18px;
+}
+
+.listItem{
+padding:10px 12px;
+border-radius:10px;
+background:rgba(255,255,255,0.04);
+margin-bottom:8px;
+font-size:14px;
+}
+
+.muted{
+opacity:.72;
+font-size:13px;
+}
+
+#mapView{
+flex:1;
+display:flex;
+min-width:0;
+}
+
+#mapWrap{
+flex:1;
+padding:10px;
+background:rgba(0,0,0,0.12);
+min-width:0;
+}
+
+#map{
+width:100%;
 height:100%;
+border-radius:16px;
+overflow:hidden;
+box-shadow:0 12px 30px rgba(0,0,0,0.35);
 }
 
 #jobList{
-width:340px;
-background:rgba(40,40,40,0.9);
+width:360px;
+background:rgba(40,40,40,0.94);
 backdrop-filter:blur(12px);
 padding:18px;
 overflow:auto;
@@ -83,7 +178,7 @@ background:rgba(255,255,255,0.05);
 border-radius:14px;
 padding:14px;
 margin-bottom:12px;
-box-shadow:0 8px 25px rgba(0,0,0,0.5);
+box-shadow:0 8px 25px rgba(0,0,0,0.35);
 }
 
 button{
@@ -92,369 +187,1055 @@ padding:8px 14px;
 border-radius:8px;
 cursor:pointer;
 font-weight:600;
+transition:all .2s;
 }
 
-.buyButton{background:#555;color:white;}
-.jobButton{background:#444;color:white;margin-top:6px;}
+button:hover{
+transform:translateY(-1px);
+}
+
+.buyButton{
+background:#575757;
+color:white;
+}
+
+.buyButton:hover{
+background:#666;
+}
+
+.jobButton{
+background:#444;
+color:white;
+margin-top:8px;
+}
+
+.jobButton:hover{
+background:#555;
+}
 
 #statusbar{
-height:28px;
+height:30px;
 background:#111;
 display:flex;
 align-items:center;
-padding-left:15px;
+padding:0 15px;
+font-size:13px;
+border-top:1px solid rgba(255,255,255,0.05);
+}
+
+.smallMuted{
+opacity:.75;
 font-size:13px;
 }
 
+#fleetList .fleetItem{
+padding:10px;
+border-radius:10px;
+background:rgba(255,255,255,0.04);
+margin-bottom:8px;
+font-size:14px;
+cursor:pointer;
+}
+
+#fleet{
+display:flex;
+gap:4px;
+align-items:center;
+flex-wrap:wrap;
+}
+
+hr{
+border:none;
+border-top:1px solid rgba(255,255,255,0.08);
+margin:16px 0;
+}
+
+select,input{
+width:100%;
+padding:10px 12px;
+border-radius:10px;
+border:none;
+background:#2f2f2f;
+color:white;
+margin-top:6px;
+margin-bottom:12px;
+}
+
+.primaryButton{
+background:#666;
+color:white;
+width:100%;
+padding:10px 14px;
+border-radius:10px;
+font-size:15px;
+}
+
+.primaryButton:hover{
+background:#777;
+}
+
+#startupOverlay{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,0.72);
+backdrop-filter:blur(8px);
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:10000;
+}
+
+#startupCard{
+width:420px;
+max-width:92vw;
+background:linear-gradient(180deg,rgba(48,48,48,0.98),rgba(26,26,26,0.98));
+border:1px solid rgba(255,255,255,0.08);
+border-radius:22px;
+padding:24px;
+box-shadow:0 25px 70px rgba(0,0,0,0.55);
+}
+
+#startupCard h2{
+margin-top:0;
+margin-bottom:8px;
+}
+
+.hidden{
+display:none !important;
+}
+
+@media (max-width:1200px){
+  .dashboardHero{
+    grid-template-columns:repeat(2,minmax(140px,1fr));
+  }
+  #dashboardGrid{
+    grid-template-columns:1fr;
+  }
+}
 </style>
 </head>
 
 <body>
 
+<div id="startupOverlay">
+  <div id="startupCard">
+    <h2>Firmengründung</h2>
+    <div class="smallMuted">
+      Wähle den Standort deiner ersten Firma. Alle Fahrzeuge starten und enden später an diesem Standort.
+    </div>
+
+    <label>Firmenname</label>
+    <input id="companyNameInput" type="text" placeholder="z. B. CargoControl Logistics"/>
+
+    <label>Firmenstandort</label>
+    <select id="homeBaseSelect"></select>
+
+    <button class="primaryButton" onclick="foundCompany()">Firma gründen</button>
+  </div>
+</div>
+
 <div id="topbar">
-<div id="title">CargoControl</div>
-<div>💰 <span id="money">10000</span> €</div>
-<div>🚚 <span id="vehicles">3</span></div>
-<div id="fleet"></div>
+  <div id="title">CargoControl</div>
+  <div>🏢 <span id="companyName">Noch keine Firma</span></div>
+  <div>📍 <span id="homeBaseName">-</span></div>
+  <div>💰 <span id="money">10000</span> €</div>
+  <div>🚚 Frei: <span id="vehicles">0</span></div>
+  <div id="fleet"></div>
 </div>
 
 <div id="main">
+  <div id="sidebar">
+    <div class="menuItem active" id="menuDashboard" onclick="switchView('dashboard')">🏠 Dashboard</div>
+    <div class="menuItem" id="menuMap" onclick="switchView('map')">🗺️ Karte</div>
+    <div class="menuItem">📦 Aufträge</div>
+    <div class="menuItem">🚚 Fahrzeuge</div>
+    <div class="menuItem">👨‍✈️ Fahrer</div>
+    <div class="menuItem">🏢 Gebäude</div>
+    <div class="menuItem">📊 Wirtschaft</div>
+    <div class="menuItem">📰 News</div>
 
-<div id="sidebar">
-<div class="menuItem">🏠 Dashboard</div>
-<div class="menuItem">🗺️ Karte</div>
-<div class="menuItem">📦 Aufträge</div>
-<div class="menuItem">🚚 Fahrzeuge</div>
-<div class="menuItem">👨‍✈️ Fahrer</div>
-<div class="menuItem">🏢 Gebäude</div>
-<div class="menuItem">📊 Wirtschaft</div>
-<div class="menuItem">📰 News</div>
+    <hr>
 
-<hr>
+    <div class="card">
+      <b>Garage</b><br><br>
+      Transporter (5000€)<br>
+      <button class="buyButton" onclick="buyVehicle('van',5000)">Kaufen</button>
+      <br><br>
+      LKW (20000€)<br>
+      <button class="buyButton" onclick="buyVehicle('truck',20000)">Kaufen</button>
+    </div>
 
-<div class="card">
-<b>Garage</b><br><br>
-Transporter (5000€)<br>
-<button class="buyButton" onclick="buyVehicle('van',5000)">Kaufen</button>
-<br><br>
-LKW (20000€)<br>
-<button class="buyButton" onclick="buyVehicle('truck',20000)">Kaufen</button>
-</div>
+    <div class="card">
+      <b>Firmensitz</b><br>
+      <div class="smallMuted" id="sidebarHomeBase">Noch nicht gegründet</div>
+    </div>
 
-</div>
+    <div class="card">
+      <b>Flotte</b>
+      <div id="fleetList" style="margin-top:10px;"></div>
+    </div>
+  </div>
 
-<div id="map"></div>
+  <div id="contentArea">
 
-<div id="jobList">
-<h3>Aufträge</h3>
-<div id="jobs"></div>
-</div>
+    <div id="dashboardView">
+      <div class="dashboardHero">
+        <div class="statCard">
+          <div class="statLabel">Kontostand</div>
+          <div class="statValue" id="dashMoney">10000 €</div>
+        </div>
+        <div class="statCard">
+          <div class="statLabel">Freie Fahrzeuge</div>
+          <div class="statValue" id="dashFreeVehicles">0</div>
+        </div>
+        <div class="statCard">
+          <div class="statLabel">Aktive Transporte</div>
+          <div class="statValue" id="dashActiveTransports">0</div>
+        </div>
+        <div class="statCard">
+          <div class="statLabel">Offene Aufträge</div>
+          <div class="statValue" id="dashOpenJobs">0</div>
+        </div>
+      </div>
 
+      <div id="dashboardGrid">
+        <div class="dashboardCard">
+          <h3>Firma</h3>
+          <div class="listItem"><b>Name:</b> <span id="dashCompanyName">Noch keine Firma</span></div>
+          <div class="listItem"><b>Standort:</b> <span id="dashHomeBase">-</span></div>
+          <div class="listItem"><b>Status:</b> <span id="dashCompanyStatus">Nicht gegründet</span></div>
+        </div>
+
+        <div class="dashboardCard">
+          <h3>Flottenstatus</h3>
+          <div class="listItem"><b>Fahrzeuge gesamt:</b> <span id="dashTotalVehicles">0</span></div>
+          <div class="listItem"><b>Frei:</b> <span id="dashFleetFree">0</span></div>
+          <div class="listItem"><b>Unterwegs:</b> <span id="dashFleetBusy">0</span></div>
+          <div class="listItem"><b>An der Firma:</b> <span id="dashFleetAtBase">0</span></div>
+        </div>
+
+        <div class="dashboardCard">
+          <h3>Aktive Transporte</h3>
+          <div id="dashActiveList" class="muted">Aktuell keine aktiven Transporte.</div>
+        </div>
+
+        <div class="dashboardCard">
+          <h3>Auftragslage</h3>
+          <div class="listItem"><b>Offene Aufträge:</b> <span id="dashJobsCount">0</span></div>
+          <div class="listItem"><b>Bester Auftrag:</b> <span id="dashBestJob">-</span></div>
+          <div class="listItem"><b>Durchschnittswert:</b> <span id="dashAvgJob">-</span></div>
+        </div>
+
+        <div class="dashboardCard" style="grid-column:1/-1;">
+          <h3>Flottenübersicht</h3>
+          <div id="dashFleetList" class="muted">Noch keine Fahrzeuge vorhanden.</div>
+        </div>
+
+        <div class="dashboardCard" style="grid-column:1/-1;">
+          <h3>Letzte Meldung</h3>
+          <div id="dashLastStatus" class="listItem">CargoControl bereit</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="mapView">
+      <div id="mapWrap">
+        <div id="map"></div>
+      </div>
+
+      <div id="jobList">
+        <h3 style="margin-top:0;">Aufträge</h3>
+        <div id="jobs"></div>
+      </div>
+    </div>
+
+  </div>
 </div>
 
 <div id="statusbar">CargoControl bereit</div>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
 <script>
+let money = 10000;
+let companyName = "";
+let homeBase = null;
+let companyFounded = false;
+let homeBaseMarker = null;
+let currentView = "dashboard";
+let lastStatusMessage = "CargoControl bereit";
 
-let money = 10000
+let vehicles = [];
+let jobs = [];
+let jobMarkers = [];
+let routeLines = [];
 
-let vehicles = [
-{ id:1,type:"van",name:"Transporter #1",speed:110,busy:false,status:"frei" },
-{ id:2,type:"van",name:"Transporter #2",speed:110,busy:false,status:"frei" },
-{ id:3,type:"truck",name:"LKW #1",speed:85,busy:false,status:"frei" }
-]
+const cities = [
+  {name:"Hamburg",lat:53.5511,lon:9.9937},
+  {name:"Berlin",lat:52.5200,lon:13.4050},
+  {name:"Köln",lat:50.9375,lon:6.9603},
+  {name:"Frankfurt",lat:50.1109,lon:8.6821},
+  {name:"München",lat:48.1351,lon:11.5820},
+  {name:"Stuttgart",lat:48.7758,lon:9.1829},
+  {name:"Düsseldorf",lat:51.2277,lon:6.7735},
+  {name:"Dortmund",lat:51.5136,lon:7.4653}
+];
 
-let jobs=[]
-let jobMarkers=[]
+const cargos = ["Lebensmittel","Elektronik","Autoteile","Maschinen","Medikamente","Möbel","Baumaterial"];
+const companies = ["NordFood GmbH","TransLog AG","CargoLine","FastFreight","EuroTransport","GlobalCargo"];
 
-let cities=[
-{name:"Hamburg",lat:53.5511,lon:9.9937},
-{name:"Berlin",lat:52.5200,lon:13.4050},
-{name:"Köln",lat:50.9375,lon:6.9603},
-{name:"Frankfurt",lat:50.1109,lon:8.6821},
-{name:"München",lat:48.1351,lon:11.5820},
-{name:"Stuttgart",lat:48.7758,lon:9.1829},
-{name:"Düsseldorf",lat:51.2277,lon:6.7735},
-{name:"Dortmund",lat:51.5136,lon:7.4653}
-]
+/* POIs bleiben intern erhalten, werden aber nicht mehr als Icons gerendert */
+const poiData = [
+  {name:"Raststätte Stillhorn",type:"rest",lat:53.505,lon:10.026},
+  {name:"Tankstelle Hamburg Süd",type:"fuel",lat:53.507,lon:10.018},
+  {name:"Rastplatz Michendorf",type:"rest",lat:52.303,lon:13.012},
+  {name:"Tankstelle Berliner Ring",type:"fuel",lat:52.365,lon:13.223},
+  {name:"Raststätte Frechen",type:"rest",lat:50.914,lon:6.799},
+  {name:"Tankstelle Köln West",type:"fuel",lat:50.949,lon:6.864},
+  {name:"Raststätte Taunusblick",type:"rest",lat:50.138,lon:8.511},
+  {name:"Tankstelle Frankfurt Nord",type:"fuel",lat:50.158,lon:8.707},
+  {name:"Raststätte Holzkirchen",type:"rest",lat:47.887,lon:11.715},
+  {name:"Tankstelle München Ost",type:"fuel",lat:48.107,lon:11.744},
+  {name:"Raststätte Sindelfinger Wald",type:"rest",lat:48.707,lon:8.998},
+  {name:"Tankstelle Stuttgart Süd",type:"fuel",lat:48.719,lon:9.176},
+  {name:"Raststätte Ohligser Heide",type:"rest",lat:51.158,lon:6.964},
+  {name:"Tankstelle Düsseldorf Nord",type:"fuel",lat:51.292,lon:6.782},
+  {name:"Raststätte Lichtendorf",type:"rest",lat:51.465,lon:7.593},
+  {name:"Tankstelle Dortmund Süd",type:"fuel",lat:51.476,lon:7.476},
 
-const cargos=["Lebensmittel","Elektronik","Autoteile","Maschinen","Medikamente","Möbel","Baumaterial"]
-const companies=["NordFood GmbH","TransLog AG","CargoLine","FastFreight","EuroTransport","GlobalCargo"]
+  {name:"Autohof Elbetal",type:"fuel",lat:53.180,lon:11.120},
+  {name:"Rastplatz Prignitzblick",type:"rest",lat:52.980,lon:11.690},
+  {name:"TruckStop Havelland",type:"fuel",lat:52.690,lon:12.420},
+  {name:"Raststätte Wustermark",type:"rest",lat:52.560,lon:13.000},
 
-const map=L.map('map').setView([51,10],6)
+  {name:"Autohof Heide Nord",type:"fuel",lat:53.020,lon:9.240},
+  {name:"Rastplatz Allerwiesen",type:"rest",lat:52.760,lon:9.620},
+  {name:"TruckStop Bielefeld Nord",type:"fuel",lat:52.090,lon:8.480},
+  {name:"Raststätte Teutoburger Wald",type:"rest",lat:51.960,lon:8.300},
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map)
+  {name:"Autohof Bergisches Land",type:"fuel",lat:51.160,lon:7.290},
+  {name:"Rastplatz Wupperbogen",type:"rest",lat:51.090,lon:7.160},
+  {name:"TruckStop Leverkusen West",type:"fuel",lat:51.030,lon:6.980},
+  {name:"Raststätte Rheinbogen",type:"rest",lat:50.990,lon:6.910},
+
+  {name:"Autohof Siegerland",type:"fuel",lat:50.870,lon:8.030},
+  {name:"Rastplatz Westerwaldhöhe",type:"rest",lat:50.620,lon:7.820},
+  {name:"TruckStop Limburg Süd",type:"fuel",lat:50.390,lon:8.050},
+  {name:"Raststätte Mainblick",type:"rest",lat:50.180,lon:8.390},
+
+  {name:"Autohof Odenwald West",type:"fuel",lat:49.910,lon:8.960},
+  {name:"Rastplatz Neckarbogen",type:"rest",lat:49.520,lon:9.180},
+  {name:"TruckStop Heilbronn Süd",type:"fuel",lat:49.100,lon:9.230},
+  {name:"Raststätte Schwabenhöhe",type:"rest",lat:48.900,lon:9.050},
+
+  {name:"Autohof Schwaben Ost",type:"fuel",lat:48.480,lon:10.080},
+  {name:"Rastplatz Günztal",type:"rest",lat:48.260,lon:10.420},
+  {name:"TruckStop Lechfeld",type:"fuel",lat:48.180,lon:10.850},
+  {name:"Raststätte Isarblick",type:"rest",lat:48.070,lon:11.250}
+];
+
+const map = L.map("map").setView([51,10],6);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19
+}).addTo(map);
+
+const vanIcon = L.icon({
+  iconUrl:"https://cdn-icons-png.flaticon.com/512/1995/1995470.png",
+  iconSize:[30,30],
+  iconAnchor:[15,15]
+});
+
+const truckIcon = L.icon({
+  iconUrl:"https://cdn-icons-png.flaticon.com/512/743/743922.png",
+  iconSize:[34,34],
+  iconAnchor:[17,17]
+});
+
+function setStatus(text){
+  lastStatusMessage = text;
+  document.getElementById("statusbar").innerText = text;
+  renderDashboard();
+}
+
+function switchView(view){
+  currentView = view;
+
+  document.getElementById("dashboardView").style.display = view === "dashboard" ? "block" : "none";
+  document.getElementById("mapView").style.display = view === "map" ? "flex" : "none";
+
+  document.getElementById("menuDashboard").classList.toggle("active", view === "dashboard");
+  document.getElementById("menuMap").classList.toggle("active", view === "map");
+
+  if(view === "map"){
+    setTimeout(()=>map.invalidateSize(),150);
+  }
+
+  renderDashboard();
+}
+
+function populateHomeBaseSelect(){
+  const select = document.getElementById("homeBaseSelect");
+  select.innerHTML = "";
+  cities.forEach((city,index)=>{
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = city.name;
+    select.appendChild(option);
+  });
+}
+
+function foundCompany(){
+  const name = document.getElementById("companyNameInput").value.trim();
+  const idx = parseInt(document.getElementById("homeBaseSelect").value,10);
+
+  companyName = name || "CargoControl Logistics";
+  homeBase = cities[idx];
+  companyFounded = true;
+
+  document.getElementById("companyName").innerText = companyName;
+  document.getElementById("homeBaseName").innerText = homeBase.name;
+  document.getElementById("sidebarHomeBase").innerText = homeBase.name;
+  document.getElementById("startupOverlay").classList.add("hidden");
+
+  spawnHomeBaseMarker();
+  createStarterFleet();
+  updateUI();
+  renderJobs();
+  renderJobMarkers();
+  renderDashboard();
+
+  map.setView([homeBase.lat,homeBase.lon],8);
+  setStatus("Firma gegründet in " + homeBase.name);
+}
+
+function spawnHomeBaseMarker(){
+  if(homeBaseMarker) map.removeLayer(homeBaseMarker);
+  homeBaseMarker = L.marker([homeBase.lat,homeBase.lon]).addTo(map);
+  homeBaseMarker.bindPopup("<b>"+companyName+"</b><br>Firmensitz: "+homeBase.name);
+}
+
+function createStarterFleet(){
+  vehicles = [];
+  addVehicleObject({id:1,type:"van",name:"Transporter #1",speed:110,busy:false,status:"frei",lat:homeBase.lat,lng:homeBase.lon});
+  addVehicleObject({id:2,type:"van",name:"Transporter #2",speed:110,busy:false,status:"frei",lat:homeBase.lat,lng:homeBase.lon});
+  addVehicleObject({id:3,type:"truck",name:"LKW #1",speed:85,busy:false,status:"frei",lat:homeBase.lat,lng:homeBase.lon});
+}
+
+function addVehicleObject(vehicle){
+  const icon = vehicle.type === "truck" ? truckIcon : vanIcon;
+  vehicle.marker = L.marker([vehicle.lat,vehicle.lng],{icon}).addTo(map);
+  vehicle.marker.bindPopup(vehicle.name);
+  vehicles.push(vehicle);
+}
 
 function updateUI(){
-const free=vehicles.filter(v=>!v.busy).length
-
-document.getElementById("money").innerText=money
-
-document.getElementById("vehicles").innerText=free
-
-renderFleet()
+  const free = vehicles.filter(v=>!v.busy).length;
+  document.getElementById("money").innerText = money;
+  document.getElementById("vehicles").innerText = free;
+  document.getElementById("companyName").innerText = companyFounded ? companyName : "Noch keine Firma";
+  document.getElementById("homeBaseName").innerText = homeBase ? homeBase.name : "-";
+  renderFleet();
+  renderFleetList();
+  renderDashboard();
 }
 
 function renderFleet(){
+  const container = document.getElementById("fleet");
+  container.innerHTML = "";
+  vehicles.forEach(v=>{
+    const icon = v.type==="truck" ? "🚛" : "🚐";
+    const span = document.createElement("span");
+    span.textContent = " " + icon;
+    container.appendChild(span);
+  });
+}
 
-const container=document.getElementById("fleet")
-container.innerHTML=""
+function renderFleetList(){
+  const container = document.getElementById("fleetList");
+  container.innerHTML = "";
+  vehicles.forEach(v=>{
+    const div = document.createElement("div");
+    div.className = "fleetItem";
+    div.innerHTML = `
+      <b>${v.type==="truck" ? "🚛" : "🚐"} ${v.name}</b><br>
+      <span class="smallMuted">${v.status}</span><br>
+      <span class="smallMuted">${formatCoordsStatus(v)}</span>
+    `;
+    div.onclick = ()=>{
+      switchView("map");
+      map.setView([v.lat,v.lng],9);
+      if(v.marker) v.marker.openPopup();
+    };
+    container.appendChild(div);
+  });
+}
 
-vehicles.forEach(v=>{
-let icon=v.type==="truck"?"🚛":"🚐"
-const span=document.createElement("span")
-span.innerText=" "+icon
-container.appendChild(span)
-})
-
+function formatCoordsStatus(v){
+  if(homeBase){
+    const dist = Math.round(map.distance([v.lat,v.lng],[homeBase.lat,homeBase.lon]) / 1000);
+    return "Entfernung zur Firma: " + dist + " km";
+  }
+  return "";
 }
 
 function renderCities(){
-
-cities.forEach(city=>{
-L.circleMarker([city.lat,city.lon],{radius:6,color:"#333",fillColor:"#ffcc00",fillOpacity:0.9}).addTo(map).bindPopup(city.name)
-})
+  cities.forEach(city=>{
+    L.circleMarker([city.lat,city.lon],{
+      radius:6,
+      color:"#333",
+      fillColor:"#c9a227",
+      fillOpacity:0.95
+    }).addTo(map).bindPopup(city.name);
+  });
 }
 
 function buyVehicle(type,price){
+  if(!companyFounded){
+    alert("Gründe zuerst eine Firma.");
+    return;
+  }
 
-if(money<price){alert("Nicht genug Geld");return}
+  if(money < price){
+    alert("Nicht genug Geld");
+    return;
+  }
 
-money-=price
+  money -= price;
+  const id = vehicles.length + 1;
+  let vehicle = null;
 
-const id=vehicles.length+1
+  if(type==="van"){
+    vehicle = {id:id,type:"van",name:"Transporter #"+id,speed:110,busy:false,status:"frei",lat:homeBase.lat,lng:homeBase.lon};
+  }
 
-if(type==="van"){
-vehicles.push({id,type:"van",name:"Transporter #"+id,speed:110,busy:false,status:"frei"})
+  if(type==="truck"){
+    vehicle = {id:id,type:"truck",name:"LKW #"+id,speed:85,busy:false,status:"frei",lat:homeBase.lat,lng:homeBase.lon};
+  }
+
+  if(!vehicle) return;
+
+  addVehicleObject(vehicle);
+  updateUI();
+  setStatus(vehicle.name + " wurde gekauft und an der Firma bereitgestellt.");
 }
 
-if(type==="truck"){
-vehicles.push({id,type:"truck",name:"LKW #"+id,speed:85,busy:false,status:"frei"})
+function getLon(obj){
+  return obj.lon || obj.lng || obj.longitude;
 }
 
-updateUI()
+function randomItem(arr){
+  return arr[Math.floor(Math.random()*arr.length)];
 }
-
-function getLon(obj){return obj.lon||obj.lng||obj.longitude}
-
-function randomItem(arr){return arr[Math.floor(Math.random()*arr.length)]}
 
 function generateJob(){
+  if(!companyFounded) return;
 
-let from=randomItem(cities)
-let to=randomItem(cities)
+  let from = randomItem(cities);
+  let to = randomItem(cities);
 
-while(to===from){to=randomItem(cities)}
+  while(to === from){
+    to = randomItem(cities);
+  }
 
-const pallets=Math.floor(Math.random()*24)+1
-const distance=map.distance([from.lat,from.lon],[to.lat,to.lon])/1000
-const price=Math.floor(distance*4+pallets*15)
+  const pallets = Math.floor(Math.random()*24)+1;
+  const distance = map.distance([from.lat,from.lon],[to.lat,to.lon]) / 1000;
+  const price = Math.floor(distance * 4 + pallets * 15);
 
-const job={id:Date.now(),company:randomItem(companies),cargo:randomItem(cargos),pallets,price,from,to}
+  const job = {
+    id: Date.now() + Math.floor(Math.random()*10000),
+    company: randomItem(companies),
+    cargo: randomItem(cargos),
+    pallets: pallets,
+    price: price,
+    from: from,
+    to: to
+  };
 
-jobs.push(job)
-
-renderJobs()
-renderJobMarkers()
-
+  jobs.push(job);
+  renderJobs();
+  renderJobMarkers();
+  renderDashboard();
 }
 
 async function getRoute(from,to){
+  const url =
+    "https://router.project-osrm.org/route/v1/driving/"
+    + from[1] + "," + from[0] + ";"
+    + to[1] + "," + to[0]
+    + "?overview=full&geometries=geojson";
 
-const url="https://router.project-osrm.org/route/v1/driving/"+from[1]+","+from[0]+";"+to[1]+","+to[0]+"?overview=full&geometries=geojson"
+  const res = await fetch(url);
+  const data = await res.json();
 
-const res=await fetch(url)
-const data=await res.json()
+  if(!data.routes || data.routes.length === 0) return null;
+  return data.routes[0];
+}
 
-if(!data.routes)return null
+function addRouteLine(route,color){
+  const line = L.polyline(route,{
+    color:color,
+    weight:5,
+    opacity:0.9
+  }).addTo(map);
+  routeLines.push(line);
+}
 
-return data.routes[0]
+function createStopMarker(lat,lng,type){
+  const html = type === "Tankstopp" ? "⛽" : "🅿";
+  return L.marker([lat,lng],{
+    icon: L.divIcon({
+      className:"",
+      html:`<div style="
+        width:28px;
+        height:28px;
+        border-radius:50%;
+        background:#1f1f1f;
+        border:1px solid rgba(255,255,255,0.25);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        font-size:16px;
+        box-shadow:0 0 12px rgba(0,0,0,0.45);
+      ">${html}</div>`,
+      iconSize:[28,28],
+      iconAnchor:[14,14]
+    })
+  }).addTo(map);
+}
+
+function removeStopMarker(marker){
+  if(marker && map.hasLayer(marker)){
+    map.removeLayer(marker);
+  }
+}
+
+function startStopCountdown(vehicle, type, targetName, durationMs){
+  const end = Date.now() + durationMs;
+  const interval = setInterval(()=>{
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    setStatus(vehicle.name + " macht " + type.toLowerCase() + " auf dem Weg nach " + targetName + " (" + left + "s)");
+    if(left <= 0){
+      clearInterval(interval);
+    }
+  },250);
+  return interval;
 }
 
 function routeDistance(route){
-let dist=0
-for(let i=1;i<route.length;i++){dist+=map.distance(route[i-1],route[i])}
-return dist
+  let dist = 0;
+  for(let i=1;i<route.length;i++){
+    dist += map.distance(route[i-1], route[i]);
+  }
+  return dist;
 }
 
-function positionAlongRoute(route,progress){
+function findRoutePointAtProgress(route, progress){
+  let total = routeDistance(route);
+  let target = total * progress;
+  let dist = 0;
 
-let total=routeDistance(route)
-let target=total*progress
-let dist=0
+  for(let i=1;i<route.length;i++){
+    const segment = map.distance(route[i-1], route[i]);
+    if(dist + segment >= target){
+      const ratio = (target - dist) / segment;
+      const lat = route[i-1][0] + (route[i][0]-route[i-1][0]) * ratio;
+      const lng = route[i-1][1] + (route[i][1]-route[i-1][1]) * ratio;
+      return [lat,lng];
+    }
+    dist += segment;
+  }
 
-for(let i=1;i<route.length;i++){
-
-let segment=map.distance(route[i-1],route[i])
-
-if(dist+segment>=target){
-
-let ratio=(target-dist)/segment
-
-let lat=route[i-1][0]+(route[i][0]-route[i-1][0])*ratio
-let lng=route[i-1][1]+(route[i][1]-route[i-1][1])*ratio
-
-return[lat,lng]
+  return route[Math.floor(route.length/2)];
 }
 
-dist+=segment
+function findNearestPOI(point, type, maxDistanceKm = 45){
+  let best = null;
+  let bestDist = Infinity;
+
+  poiData.forEach(poi=>{
+    if(poi.type !== type) return;
+    const dist = map.distance(point,[poi.lat,poi.lon]) / 1000;
+    if(dist < bestDist && dist <= maxDistanceKm){
+      bestDist = dist;
+      best = poi;
+    }
+  });
+
+  return best;
 }
 
-return route[route.length-1]
+function planStopsForLeg(route, vehicle){
+  const distanceKm = routeDistance(route) / 1000;
+  const stops = [];
+
+  if(distanceKm < 70){
+    return stops;
+  }
+
+  if(distanceKm > 90){
+    const fuelProgress = 0.30 + Math.random()*0.20;
+    const fuelPoint = findRoutePointAtProgress(route, fuelProgress);
+    const fuelPoi = findNearestPOI(fuelPoint, "fuel", 45);
+
+    if(fuelPoi){
+      stops.push({
+        type:"Tankstopp",
+        progress:fuelProgress,
+        poi:fuelPoi,
+        duration:20000 + Math.random()*15000
+      });
+    }
+  }
+
+  if(distanceKm > 150){
+    const restProgress = 0.60 + Math.random()*0.15;
+    const restPoint = findRoutePointAtProgress(route, restProgress);
+    const restPoi = findNearestPOI(restPoint, "rest", 45);
+
+    if(restPoi){
+      let duration = 25000 + Math.random()*20000;
+      if(vehicle.type === "truck"){
+        duration += 10000;
+      }
+
+      stops.push({
+        type:"Pause",
+        progress:restProgress,
+        poi:restPoi,
+        duration:duration
+      });
+    }
+  }
+
+  stops.sort((a,b)=>a.progress-b.progress);
+  return stops;
 }
 
-async function moveVehicle(vehicle,from,to,reward){
+function driveRoute(vehicle,routeData,color,targetName){
+  return new Promise(resolve=>{
+    if(!routeData){
+      resolve(false);
+      return;
+    }
 
-const routeData=await getRoute(from,to)
+    const coords = routeData.geometry.coordinates;
+    const route = coords.map(c=>[c[1],c[0]]);
+    addRouteLine(route,color);
 
-if(!routeData){vehicle.busy=false;updateUI();return}
+    const marker = vehicle.marker;
+    const totalDistance = routeDistance(route);
+    const duration = (totalDistance / 1000 / vehicle.speed) * 3600 * 1000 / 20;
+    const stops = planStopsForLeg(route, vehicle);
 
-const coords=routeData.geometry.coordinates
-const route=coords.map(c=>[c[1],c[0]])
+    const segmentLengths = [];
+    for(let i=1;i<route.length;i++){
+      segmentLengths.push(map.distance(route[i-1], route[i]));
+    }
 
-L.polyline(route,{color:"#e53935",weight:5}).addTo(map)
+    const startTime = Date.now();
+    let pauseOffset = 0;
+    let isStopped = false;
+    let stopIndex = 0;
+    let activeStopMarker = null;
+    let countdownInterval = null;
 
-map.fitBounds(route)
+    const timer = setInterval(()=>{
+      if(isStopped) return;
 
-const marker=L.marker(route[0]).addTo(map)
+      const progress = (Date.now() - startTime - pauseOffset) / duration;
 
-// Distanz einmal berechnen
-let totalDistance=0
-let segments=[]
+      if(stopIndex < stops.length && progress >= stops[stopIndex].progress){
+        const stop = stops[stopIndex];
+        stopIndex++;
+        isStopped = true;
 
-for(let i=1;i<route.length;i++){
-let d=map.distance(route[i-1],route[i])
-segments.push(d)
-totalDistance+=d
+        const oldStatus = vehicle.status;
+        vehicle.status = stop.type + " unterwegs";
+        updateUI();
+
+        vehicle.lat = stop.poi.lat;
+        vehicle.lng = stop.poi.lon;
+        marker.setLatLng([vehicle.lat, vehicle.lng]);
+
+        activeStopMarker = createStopMarker(stop.poi.lat, stop.poi.lon, stop.type);
+        countdownInterval = startStopCountdown(vehicle, stop.type, targetName, stop.duration);
+
+        const pauseStart = Date.now();
+
+        setTimeout(()=>{
+          pauseOffset += Date.now() - pauseStart;
+          isStopped = false;
+          vehicle.status = oldStatus;
+          updateUI();
+
+          if(countdownInterval) clearInterval(countdownInterval);
+          removeStopMarker(activeStopMarker);
+          activeStopMarker = null;
+
+          setStatus(vehicle.name + " setzt die Fahrt nach " + targetName + " fort");
+        }, stop.duration);
+
+        return;
+      }
+
+      if(progress >= 1){
+        clearInterval(timer);
+        vehicle.lat = route[route.length-1][0];
+        vehicle.lng = route[route.length-1][1];
+        marker.setLatLng([vehicle.lat, vehicle.lng]);
+        resolve(true);
+        return;
+      }
+
+      const target = totalDistance * progress;
+      let dist = 0;
+
+      for(let i=1;i<route.length;i++){
+        const segment = segmentLengths[i-1];
+
+        if(dist + segment >= target){
+          const ratio = (target - dist) / segment;
+          const lat = route[i-1][0] + (route[i][0]-route[i-1][0]) * ratio;
+          const lng = route[i-1][1] + (route[i][1]-route[i-1][1]) * ratio;
+          vehicle.lat = lat;
+          vehicle.lng = lng;
+          marker.setLatLng([lat,lng]);
+          break;
+        }
+
+        dist += segment;
+      }
+    },100);
+  });
 }
 
-const distanceKm=totalDistance/1000
+async function moveVehicleJob(vehicle,job){
+  vehicle.status = "zur Abholung: " + job.from.name;
+  updateUI();
+  setStatus(vehicle.name + " fährt zur Abholung nach " + job.from.name);
 
-// Spielzeit Faktor
-const duration=(distanceKm/vehicle.speed)*3600*1000/20
+  const start = [vehicle.lat, vehicle.lng];
+  const pickup = [job.from.lat, job.from.lon];
+  const delivery = [job.to.lat, job.to.lon];
+  const backHome = [homeBase.lat, homeBase.lon];
 
-const startTime=Date.now()
+  const routeToPickup = await getRoute(start, pickup);
+  if(!routeToPickup){
+    vehicle.busy = false;
+    vehicle.status = "frei";
+    updateUI();
+    setStatus("Route zur Abholung konnte nicht berechnet werden.");
+    return;
+  }
 
-const timer=setInterval(()=>{
+  const pickupSuccess = await driveRoute(vehicle, routeToPickup, "#2ecc71", job.from.name);
+  if(!pickupSuccess){
+    vehicle.busy = false;
+    vehicle.status = "frei";
+    updateUI();
+    return;
+  }
 
-let progress=(Date.now()-startTime)/duration
+  vehicle.status = "lädt in " + job.from.name;
+  updateUI();
+  setStatus(vehicle.name + " lädt Ware in " + job.from.name);
 
-if(progress>=1){
+  await new Promise(r=>setTimeout(r,2500));
 
-clearInterval(timer)
+  vehicle.status = "liefert nach " + job.to.name;
+  updateUI();
+  setStatus(vehicle.name + " liefert nach " + job.to.name);
 
-money+=reward
-vehicle.busy=false
-vehicle.status="frei"
+  const routeToDelivery = await getRoute(pickup, delivery);
+  if(!routeToDelivery){
+    vehicle.busy = false;
+    vehicle.status = "frei";
+    updateUI();
+    setStatus("Route zum Ziel konnte nicht berechnet werden.");
+    return;
+  }
 
-updateUI()
+  const deliverySuccess = await driveRoute(vehicle, routeToDelivery, "#e53935", job.to.name);
+  if(!deliverySuccess){
+    vehicle.busy = false;
+    vehicle.status = "frei";
+    updateUI();
+    return;
+  }
 
-marker.setLatLng(route[route.length-1])
+  money += job.price;
+  updateUI();
+  setStatus("Auftrag abgeschlossen: +" + job.price + " €");
 
-return
-}
+  vehicle.status = "Rückfahrt zur Firma";
+  updateUI();
 
-let target=totalDistance*progress
-let dist=0
+  const routeBackHome = await getRoute(delivery, backHome);
+  if(!routeBackHome){
+    vehicle.busy = false;
+    vehicle.status = "frei";
+    updateUI();
+    setStatus(vehicle.name + " konnte nicht zur Firma zurückkehren.");
+    return;
+  }
 
-for(let i=1;i<route.length;i++){
+  const returnSuccess = await driveRoute(vehicle, routeBackHome, "#666666", homeBase.name);
+  if(!returnSuccess){
+    vehicle.busy = false;
+    vehicle.status = "frei";
+    updateUI();
+    return;
+  }
 
-let segment=segments[i-1]
+  vehicle.busy = false;
+  vehicle.status = "frei an Firma";
+  vehicle.lat = homeBase.lat;
+  vehicle.lng = homeBase.lon;
+  vehicle.marker.setLatLng([vehicle.lat, vehicle.lng]);
 
-if(dist+segment>=target){
-
-let ratio=(target-dist)/segment
-
-let lat=route[i-1][0]+(route[i][0]-route[i-1][0])*ratio
-let lng=route[i-1][1]+(route[i][1]-route[i-1][1])*ratio
-
-marker.setLatLng([lat,lng])
-
-break
-}
-
-
-dist+=segment
-}
-
-},100)
-
+  updateUI();
+  setStatus(vehicle.name + " ist zurück an der Firma in " + homeBase.name);
 }
 
 function acceptJob(jobId){
+  if(!companyFounded){
+    alert("Gründe zuerst deine Firma.");
+    return;
+  }
 
-const job=jobs.find(j=>j.id===jobId)
-if(!job)return
+  const job = jobs.find(j=>j.id===jobId);
+  if(!job) return;
 
-const vehicle=vehicles.find(v=>!v.busy)
+  const vehicle = vehicles.find(v=>!v.busy);
 
-if(!vehicle){alert("Keine freien Fahrzeuge");return}
+  if(!vehicle){
+    alert("Keine freien Fahrzeuge");
+    return;
+  }
 
-vehicle.busy=true
-vehicle.status=job.from.name+" → "+job.to.name
+  vehicle.busy = true;
+  vehicle.status = "disponiert";
+  updateUI();
 
-updateUI()
+  moveVehicleJob(vehicle, job);
 
-const from=[job.from.lat,getLon(job.from)]
-const to=[job.to.lat,getLon(job.to)]
-
-moveVehicle(vehicle,from,to,job.price)
-
-jobs=jobs.filter(j=>j.id!==jobId)
-
-renderJobs()
-renderJobMarkers()
-
+  jobs = jobs.filter(j=>j.id!==jobId);
+  renderJobs();
+  renderJobMarkers();
+  renderDashboard();
 }
 
 function renderJobs(){
+  const container = document.getElementById("jobs");
+  container.innerHTML = "";
 
-const container=document.getElementById("jobs")
-container.innerHTML=""
+  if(!companyFounded){
+    container.innerHTML = `<div class="card">Gründe zuerst deine Firma, um Aufträge zu erhalten.</div>`;
+    return;
+  }
 
-jobs.forEach(job=>{
+  if(jobs.length === 0){
+    container.innerHTML = `<div class="card">Aktuell keine Aufträge verfügbar.</div>`;
+    return;
+  }
 
-const div=document.createElement("div")
-div.className="card"
-
- div.innerHTML=`
-<b>${job.company}</b><br>
-${job.from.name} → ${job.to.name}<br>
-${job.cargo}<br>
-${job.pallets} Paletten<br>
-<b>${job.price} €</b><br>
-<button class="jobButton" onclick="acceptJob(${job.id})">Annehmen</button>`
-
-container.appendChild(div)
-
-})
-
+  jobs.forEach(job=>{
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `
+      <b>${job.company}</b><br>
+      📍 ${job.from.name} → ${job.to.name}<br>
+      📦 ${job.cargo}<br>
+      🧱 ${job.pallets} Paletten<br>
+      <b>💰 ${job.price} €</b><br>
+      <button class="jobButton" onclick="acceptJob(${job.id})">Annehmen</button>
+    `;
+    container.appendChild(div);
+  });
 }
 
 function renderJobMarkers(){
+  jobMarkers.forEach(m=>map.removeLayer(m));
+  jobMarkers = [];
 
-jobMarkers.forEach(m=>map.removeLayer(m))
-jobMarkers=[]
-
-jobs.forEach(job=>{
-
-const marker=L.marker([job.from.lat,getLon(job.from)]).addTo(map)
-
-marker.bindPopup(job.company+"<br>"+job.from.name+" → "+job.to.name)
-
-jobMarkers.push(marker)
-
-})
-
+  jobs.forEach(job=>{
+    const marker = L.marker([job.from.lat, getLon(job.from)]).addTo(map);
+    marker.bindPopup(
+      "<b>"+job.company+"</b><br>"
+      + job.from.name + " → " + job.to.name + "<br>"
+      + job.cargo + "<br>"
+      + job.pallets + " Paletten<br>"
+      + "<b>" + job.price + " €</b>"
+    );
+    jobMarkers.push(marker);
+  });
 }
 
-renderCities()
-updateUI()
+function renderDashboard(){
+  const freeVehicles = vehicles.filter(v=>!v.busy).length;
+  const busyVehicles = vehicles.filter(v=>v.busy).length;
+  const atBaseVehicles = homeBase
+    ? vehicles.filter(v=>Math.round(map.distance([v.lat,v.lng],[homeBase.lat,homeBase.lon])) < 200)
+    : [];
 
-setInterval(generateJob,25000)
+  document.getElementById("dashMoney").innerText = money + " €";
+  document.getElementById("dashFreeVehicles").innerText = freeVehicles;
+  document.getElementById("dashActiveTransports").innerText = busyVehicles;
+  document.getElementById("dashOpenJobs").innerText = jobs.length;
 
+  document.getElementById("dashCompanyName").innerText = companyFounded ? companyName : "Noch keine Firma";
+  document.getElementById("dashHomeBase").innerText = homeBase ? homeBase.name : "-";
+  document.getElementById("dashCompanyStatus").innerText = companyFounded ? "Aktiv" : "Nicht gegründet";
+
+  document.getElementById("dashTotalVehicles").innerText = vehicles.length;
+  document.getElementById("dashFleetFree").innerText = freeVehicles;
+  document.getElementById("dashFleetBusy").innerText = busyVehicles;
+  document.getElementById("dashFleetAtBase").innerText = atBaseVehicles.length;
+
+  const activeList = document.getElementById("dashActiveList");
+  if(busyVehicles === 0){
+    activeList.innerHTML = `<div class="muted">Aktuell keine aktiven Transporte.</div>`;
+  }else{
+    activeList.innerHTML = vehicles
+      .filter(v=>v.busy)
+      .map(v=>`<div class="listItem"><b>${v.name}</b><br><span class="muted">${v.status}</span></div>`)
+      .join("");
+  }
+
+  document.getElementById("dashJobsCount").innerText = jobs.length;
+
+  if(jobs.length > 0){
+    const bestJob = [...jobs].sort((a,b)=>b.price-a.price)[0];
+    const avg = Math.round(jobs.reduce((sum,j)=>sum+j.price,0) / jobs.length);
+    document.getElementById("dashBestJob").innerText = bestJob.from.name + " → " + bestJob.to.name + " (" + bestJob.price + " €)";
+    document.getElementById("dashAvgJob").innerText = avg + " €";
+  }else{
+    document.getElementById("dashBestJob").innerText = "-";
+    document.getElementById("dashAvgJob").innerText = "-";
+  }
+
+  const dashFleetList = document.getElementById("dashFleetList");
+  if(vehicles.length === 0){
+    dashFleetList.innerHTML = `<div class="muted">Noch keine Fahrzeuge vorhanden.</div>`;
+  }else{
+    dashFleetList.innerHTML = vehicles.map(v=>`
+      <div class="listItem">
+        <b>${v.type==="truck" ? "🚛" : "🚐"} ${v.name}</b><br>
+        <span class="muted">${v.status}</span>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("dashLastStatus").innerText = lastStatusMessage;
+}
+
+renderCities();
+populateHomeBaseSelect();
+updateUI();
+renderDashboard();
+switchView("dashboard");
+
+setInterval(generateJob,25000);
 </script>
 </body>
 </html>
